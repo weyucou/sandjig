@@ -46,10 +46,16 @@ Parameters:
     - "false"
     Description: Enable DynamoDB TTL on the requests table `ttl` attribute (pairs with RECORD_TTL_DAYS).
 
+  ProjectId:
+    Type: String
+    Default: ""
+    Description: Value of the ProjectId cost allocation tag on the queues and tables. Empty adds no tag.
+
 
 Conditions:
 
   RecordTTLEnabled: !Equals [!Ref EnableRecordTTL, "true"]
+  HasProjectId: !Not [!Equals [!Ref ProjectId, ""]]
 
 
 Resources:
@@ -63,6 +69,11 @@ Resources:
       MessageRetentionPeriod: 345600
       ReceiveMessageWaitTimeSeconds: 0
       VisibilityTimeout: 900
+      Tags: !If
+        - HasProjectId
+        - - Key: ProjectId
+            Value: !Ref ProjectId
+        - !Ref AWS::NoValue
 
   ProcessingJobSQSQueue:
     Type: AWS::SQS::Queue
@@ -78,6 +89,11 @@ Resources:
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt DeadletterSQSQueue.Arn
         maxReceiveCount: 10
+      Tags: !If
+        - HasProjectId
+        - - Key: ProjectId
+            Value: !Ref ProjectId
+        - !Ref AWS::NoValue
 
   ProcessingJobRequestsTable:
     Type: AWS::DynamoDB::Table
@@ -106,6 +122,11 @@ Resources:
       TimeToLiveSpecification:
         AttributeName: ttl
         Enabled: !If [RecordTTLEnabled, true, false]
+      Tags: !If
+        - HasProjectId
+        - - Key: ProjectId
+            Value: !Ref ProjectId
+        - !Ref AWS::NoValue
 
   ProcessingSettingsTable:
     Type: AWS::DynamoDB::Table
@@ -118,6 +139,11 @@ Resources:
       KeySchema:
         - AttributeName: settings_id
           KeyType: HASH
+      Tags: !If
+        - HasProjectId
+        - - Key: ProjectId
+            Value: !Ref ProjectId
+        - !Ref AWS::NoValue
 
 
 Outputs:

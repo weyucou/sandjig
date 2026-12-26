@@ -37,6 +37,14 @@ class ResourcesTemplateTestCase(TestCase):
         ):
             self.assertIn(output, content)
 
+    def test_project_id_tag_is_optional(self):
+        content = RESOURCES_TEMPLATE_FILEPATH.read_text(encoding="utf8")
+        # an empty default keeps existing deploy commands working
+        self.assertIn('  ProjectId:\n    Type: String\n    Default: ""\n', content)
+        # every queue and table is tagged, only when a ProjectId is given
+        taggable_count = content.count("Type: AWS::SQS::Queue") + content.count("Type: AWS::DynamoDB::Table")
+        self.assertEqual(content.count("Tags: !If\n        - HasProjectId\n"), taggable_count)
+
     def test_copy_resources_template(self):
         with tempfile.TemporaryDirectory() as d:
             output = Path(d) / "resources.yaml"
